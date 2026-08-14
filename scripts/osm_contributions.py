@@ -1,9 +1,11 @@
 import os
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 
 OSM_USERNAME = os.environ["OSM_USERNAME"]
@@ -80,6 +82,16 @@ def calculate_opacity(count: int, max_per_day: int) -> float:
     return min(1.0, (count / max_per_day) ** 0.5)
 
 
+def build_tooltip(day: date, count: int) -> str:
+    if count == 0:
+        return f"{day.isoformat()}: No contributions"
+
+    if count == 1:
+        return f"{day.isoformat()}: 1 contribution"
+
+    return f"{day.isoformat()}: {count} contributions"
+
+
 def build_svg(days: dict[date, int], max_per_day: int) -> str:
     first_day = min(days)
     last_day = max(days)
@@ -114,6 +126,8 @@ def build_svg(days: dict[date, int], max_per_day: int) -> str:
         x = 5 + week_index * CELL_STEP
         y = 5 + weekday_index * CELL_STEP
 
+        tooltip = escape(build_tooltip(current_day, count))
+
         if count > 0:
             opacity = calculate_opacity(count, max_per_day)
 
@@ -124,9 +138,7 @@ def build_svg(days: dict[date, int], max_per_day: int) -> str:
                 f'fill="{FILLED_COLOR}" '
                 f'opacity="{opacity:.3f}">'
             )
-            lines.append(
-                f"<title>{current_day.isoformat()}: {count} changes</title>"
-            )
+            lines.append(f"<title>{tooltip}</title>")
             lines.append("</rect>")
         else:
             lines.append(
@@ -135,9 +147,7 @@ def build_svg(days: dict[date, int], max_per_day: int) -> str:
                 f'rx="{CELL_RADIUS}" '
                 f'fill="{EMPTY_COLOR}">'
             )
-            lines.append(
-                f"<title>{current_day.isoformat()}: 0 changes</title>"
-            )
+            lines.append(f"<title>{tooltip}</title>")
             lines.append("</rect>")
 
         current_day += timedelta(days=1)
