@@ -6,37 +6,65 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 jobs:
-  update:
+  build:
     runs-on: ubuntu-latest
 
     env:
       OSM_USERNAME: zethelon_phyz
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v6
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
         with:
           python-version: "3.x"
 
       - name: Generate OSM contribution graph
         run: python scripts/osm_contributions.py
 
-      - name: Commit changes
+      - name: Create index page
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cat > site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>OpenStreetMap Contributions</title>
+          </head>
+          <body>
+            <img
+              src="osm-contributions.svg"
+              alt="OpenStreetMap Contributions"
+            >
+          </body>
+          </html>
+          EOF
 
-          git add assets/osm-contributions.svg
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
 
-          if git diff --cached --quiet; then
-            echo "No changes"
-          else
-            git commit -m "Update OSM contribution graph"
-            git push
-          fi
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
