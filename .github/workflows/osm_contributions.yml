@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      OSM_USERNAME: zethelon_phys
+      OSM_USERNAME: zethelon_phyz
 
     steps:
       - name: Checkout
